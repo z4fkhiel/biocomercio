@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioComercio - Hub Bancario y Comercial</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Efecto de carga suave para imágenes (Lazy Loading) */
+    img { opacity: 0; transition: opacity 0.6s ease-in-out; }
+    img.loaded { opacity: 1; }
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #1e3a8a; border-radius: 10px; }
+    #chatLog { scroll-behavior: smooth; }
+    .typing-dot { animation: typing 1s infinite; }
+    @keyframes typing { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bank: { 50: '#eff6ff', 100: '#dbeafe', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e3a8a', 900: '#172554' }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 font-sans">
+  
+  <!-- NAVBAR SUPERIOR -->
+  <header class="bg-bank-800 text-white shadow-2xl sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="p-2 bg-white/10 rounded-xl">
+            <span class="text-2xl">🏦</span>
+        </div>
+        <div>
+          <h1 class="text-xl font-black tracking-tighter uppercase italic">BioComercio</h1>
+          <p class="text-bank-100 text-[10px] font-bold tracking-[0.2em] uppercase">Security & Privacy Node</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <div id="balancePill" class="hidden px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-xs font-black text-emerald-100 animate-pulse"></div>
+        <button id="btnLogout" class="hidden px-4 py-2 rounded-xl bg-white/10 hover:bg-rose-500/40 text-xs font-bold transition-all uppercase">Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 grid lg:grid-cols-3 gap-6">
+    
+    <!-- COLUMNA IZQUIERDA: CATÁLOGOS Y COMPRAS -->
+    <section class="lg:col-span-2 space-y-6">
+      
+      <!-- NAVEGACIÓN DE CATÁLOGOS (A-G) -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl font-black text-bank-900 uppercase">Explorar Catálogos</h2>
+            <div id="promoAlert" class="hidden bg-rose-500 text-white text-[9px] font-black px-2 py-1 rounded-lg animate-bounce uppercase">¡Descuento de Salud Activo!</div>
+        </div>
+        <div id="catalogTabs" class="flex flex-wrap gap-2 mb-8 border-b border-slate-100 pb-4">
+            <!-- Se llena con JS -->
+        </div>
+        <div id="productGrid" class="grid sm:grid-cols-2 gap-6">
+            <!-- Los productos con Lazy Loading se inyectan aquí -->
+        </div>
+      </div>
+
+      <!-- CARRITO DE COMPRAS -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-lg font-bold text-bank-900 uppercase italic">Mi Carrito</h2>
+          <button id="btnClearCart" class="text-[10px] font-black text-slate-400 hover:text-rose-500 tracking-widest">LIMPIAR TODO</button>
+        </div>
+        <ul id="cartList" class="divide-y divide-slate-100 text-sm max-h-48 overflow-y-auto pr-2 custom-scrollbar"></ul>
+        <div class="mt-6 pt-6 border-t flex justify-between items-center">
+          <span class="text-xs font-bold text-slate-400 uppercase">Subtotal Neto</span>
+          <span id="cartTotal" class="text-3xl font-black text-bank-800">$0.00</span>
+        </div>
+        <button id="btnOpenPay" class="mt-6 w-full py-4 rounded-2xl bg-bank-800 text-white font-black text-sm hover:bg-bank-900 disabled:opacity-30 shadow-xl shadow-bank-800/20 transition-all uppercase tracking-widest" disabled>
+          Proceder al Cobro Blindado
+        </button>
+      </div>
+
+      <!-- PROXY DE PRIVACIDAD (VISTA CADENAS) -->
+      <div class="bg-slate-900 rounded-3xl p-6 text-white shadow-inner">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-[10px] font-black text-emerald-500 tracking-widest uppercase">Nodo de Privacidad Externo (Cadenas)</h3>
+            <div class="flex gap-2">
+                <span class="h-2 w-2 bg-emerald-500 rounded-full"></span>
+                <span class="h-2 w-2 bg-slate-700 rounded-full"></span>
+            </div>
+        </div>
+        <pre id="privacyBox" class="text-[11px] font-mono text-emerald-100/70 overflow-auto max-h-32 custom-scrollbar">Esperando consulta del mercado...</pre>
+      </div>
+    </section>
+
+    <!-- COLUMNA DERECHA: AUTH Y ASISTENTE -->
+    <aside class="space-y-6">
+      
+      <!-- PANEL DE AUTENTICACIÓN -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6" id="authPanel">
+        <div id="authGuest">
+          <div class="flex rounded-2xl bg-slate-100 p-1 mb-6">
+            <button id="btnTabLogin" class="flex-1 py-3 rounded-xl text-xs font-black transition-all bg-bank-800 text-white shadow-lg">INGRESO</button>
+            <button id="btnTabRegister" class="flex-1 py-3 rounded-xl text-xs font-black text-slate-500 transition-all">REGISTRO</button>
+          </div>
+          <div id="paneLogin" class="space-y-4">
+            <input id="loginEmail" type="email" class="w-full border-slate-200 border rounded-2xl px-5 py-3 text-sm focus:ring-2 focus:ring-bank-600 outline-none" placeholder="Email institucional" />
+            <input id="loginPass" type="password" class="w-full border-slate-200 border rounded-2xl px-5 py-3 text-sm focus:ring-2 focus:ring-bank-600 outline-none" placeholder="Contraseña segura" />
+            <button id="btnLogin" class="w-full py-4 rounded-2xl bg-bank-800 text-white font-black hover:bg-bank-900 shadow-lg shadow-bank-800/20">ACCEDER</button>
+          </div>
+          <div id="paneRegister" class="hidden space-y-4">
+            <div class="grid grid-cols-2 gap-2">
+              <input id="regNombre" class="border rounded-2xl px-4 py-3 text-sm outline-none border-slate-200" placeholder="Nombre" />
+              <input id="regApellido" class="border rounded-2xl px-4 py-3 text-sm outline-none border-slate-200" placeholder="Apellido" />
+            </div>
+            <input id="regEmail" type="email" class="w-full border-slate-200 border rounded-2xl px-5 py-3 text-sm outline-none" placeholder="Email" />
+            <input id="regPass" type="password" class="w-full border-slate-200 border rounded-2xl px-5 py-3 text-sm outline-none" placeholder="Clave (Mín. 6)" />
+            <button id="btnRegister" class="w-full py-4 rounded-2xl bg-emerald-600 text-white font-black hover:bg-emerald-700 shadow-lg shadow-emerald-600/20">UNIRME AHORA</button>
+          </div>
+        </div>
+        <div id="loggedBox" class="hidden space-y-4">
+          <div class="bg-bank-50 p-5 rounded-2xl border border-bank-100">
+            <p class="text-[10px] text-bank-600 font-black uppercase mb-1">Identidad de Socio</p>
+            <p id="loggedName" class="text-xl font-black text-bank-900"></p>
+            <p id="loggedBalance" class="text-sm font-bold text-bank-700"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ASISTENTE IA (CHAT INTELIGENTE) -->
+      <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 flex flex-col h-[450px]">
+        <div class="p-4 bg-bank-800 text-white rounded-t-3xl flex justify-between items-center">
+            <div class="flex flex-col">
+                <span class="text-[10px] font-black uppercase tracking-widest">BioComercio AI</span>
+                <span class="text-[8px] opacity-70">Monitor de Privacidad Activo</span>
+            </div>
+            <span class="h-2 w-2 bg-emerald-400 rounded-full animate-ping"></span>
+        </div>
+        <div id="chatLog" class="flex-1 overflow-y-auto p-4 space-y-4 bg-white custom-scrollbar"></div>
+        <div id="typingIndicator" class="hidden px-4 py-2 text-[10px] text-slate-400 italic">BioComercio está analizando tus datos...</div>
+        <div class="p-4 bg-slate-50 border-t rounded-b-3xl flex gap-2">
+          <input id="chatInput" class="flex-1 border-slate-200 border rounded-2xl px-4 py-3 text-xs focus:ring-2 focus:ring-bank-600 outline-none" placeholder="Pregunta algo y pulsa Enter..." />
+          <button id="btnChat" class="bg-bank-800 text-white p-3 rounded-2xl hover:bg-bank-900 transition-all">➤</button>
+        </div>
+      </div>
+
+      <!-- SOPORTE -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
+        <h2 class="text-xs font-black text-bank-900 mb-4 uppercase tracking-tighter">Centro de Ayuda y Tickets</h2>
+        <input id="ticketSubject" class="w-full border-slate-200 border rounded-xl px-4 py-2 mb-2 text-xs" placeholder="¿Cuál es el problema?" />
+        <textarea id="ticketMsg" class="w-full border-slate-200 border rounded-xl px-4 py-2 mb-2 text-xs" rows="2" placeholder="Describe el error..."></textarea>
+        <button id="btnTicket" class="w-full py-3 rounded-xl bg-slate-800 text-white text-[10px] font-black hover:bg-slate-900 uppercase">Abrir Ticket</button>
+        <ul id="ticketList" class="mt-4 text-[9px] text-slate-500 space-y-1 max-h-20 overflow-auto custom-scrollbar"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL DE PAGO DUAL (TARJETA / TRANSFERENCIA) -->
+  <div id="payModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-[100] p-4 backdrop-blur-md">
+    <div class="bg-white rounded-[40px] p-10 max-w-sm w-full border border-slate-100 shadow-2xl">
+      <div class="flex justify-between items-center mb-8">
+        <h3 class="text-2xl font-black text-bank-800 italic tracking-tighter">BioCheckout</h3>
+        <span id="payIcon" class="text-3xl">💳</span>
+      </div>
+      
+      <div class="space-y-6 mb-8">
+        <div class="flex gap-2 p-1.5 bg-slate-100 rounded-2xl">
+            <button onclick="setPayMethod('tarjeta')" id="btnMethodCard" class="flex-1 py-2 text-[10px] font-black rounded-xl bg-white text-bank-800 shadow-sm transition-all">TARJETA</button>
+            <button onclick="setPayMethod('transferencia')" id="btnMethodTrans" class="flex-1 py-2 text-[10px] font-black rounded-xl text-slate-400 hover:text-bank-800 transition-all">TRANSFERENCIA</button>
+        </div>
+        
+        <div>
+            <label id="payLabel" class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Número de Tarjeta Blindada</label>
+            <input id="payDetail" class="w-full border-slate-200 border rounded-2xl px-5 py-4 text-sm outline-none focus:ring-2 focus:ring-bank-600" placeholder="XXXX XXXX XXXX 4242" />
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center mb-8 pt-6 border-t border-slate-100">
+          <span class="text-xs font-black text-slate-400 uppercase tracking-tighter">Total a debitar</span>
+          <span id="payModalTotal" class="text-3xl font-black text-bank-900"></span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="closePayModal()" class="py-4 border border-slate-200 rounded-2xl font-black text-xs text-slate-400 uppercase tracking-widest">Cerrar</button>
+        <button id="payConfirm" class="py-4 bg-bank-800 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-bank-900 shadow-lg shadow-bank-800/30">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICACIONES -->
+  <div id="toast" class="fixed bottom-6 right-6 hidden px-8 py-5 rounded-3xl text-white text-xs font-black z-[200] shadow-2xl transform scale-100 transition-all tracking-widest uppercase"></div>
+
+  <script>
+    // IMÁGENES DE ALTA CALIDAD PARA CADA CATÁLOGO (Lazy Loading)
+    const catalogImages = {
+      'A': 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=600&q=80',
+      'B': 'https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600&q=80',
+      'C': 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=600&q=80',
+      'D': 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=600&q=80',
+      'E': 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600&q=80',
+      'F': 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&q=80',
+      'G': 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=600&q=80'
+    };
+
+    const state = { user: null, catalog: 'A', cart: [], payMethod: 'tarjeta' };
+
+    // UTILIDADES UI
+    function toast(msg, ok = true) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-6 right-6 px-8 py-5 rounded-3xl text-white font-black z-[200] shadow-2xl ${ok ? 'bg-emerald-600' : 'bg-rose-600'}`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    async function api(path, opts = {}) {
+      const r = await fetch(path, {
+        method: opts.method || 'GET',
+        headers: { 'Content-Type': 'application/json' },
+        body: opts.body ? JSON.stringify(opts.body) : null
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'Error de Nodo');
+      return data;
+    }
+
+    // SINCRONIZACIÓN DE PERFIL
+    async function refreshMe() {
+      try {
+        const m = await api('/api/auth/me');
+        if (m.logged_in) {
+          state.user = m;
+          document.getElementById('balancePill').classList.remove('hidden');
+          document.getElementById('balancePill').textContent = 'BLINDADO: $' + Number(m.balance).toLocaleString();
+          document.getElementById('btnLogout').classList.remove('hidden');
+          document.getElementById('authGuest').classList.add('hidden');
+          document.getElementById('loggedBox').classList.remove('hidden');
+          document.getElementById('loggedName').textContent = m.nombre + ' ' + m.apellido;
+          document.getElementById('loggedBalance').textContent = 'SALDO DISPONIBLE: $' + Number(m.balance).toLocaleString();
+          if(m.medical_plan_discount > 0) document.getElementById('promoAlert').classList.remove('hidden');
+        } else {
+          state.user = null;
+          document.getElementById('authGuest').classList.remove('hidden');
+          document.getElementById('loggedBox').classList.add('hidden');
+          document.getElementById('balancePill').classList.add('hidden');
+          document.getElementById('btnLogout').classList.add('hidden');
+        }
+        renderCart();
+      } catch (e) { console.log("Nodo invitado"); }
+    }
+
+    // PASARELA DE PAGO LÓGICA
+    function setPayMethod(method) {
+        state.payMethod = method;
+        const bC = document.getElementById('btnMethodCard');
+        const bT = document.getElementById('btnMethodTrans');
+        const lbl = document.getElementById('payLabel');
+        const input = document.getElementById('payDetail');
+        const icon = document.getElementById('payIcon');
+
+        if(method === 'tarjeta') {
+            bC.className = "flex-1 py-2 text-[10px] font-black rounded-xl bg-white text-bank-800 shadow-sm";
+            bT.className = "flex-1 py-2 text-[10px] font-black rounded-xl text-slate-400";
+            lbl.innerText = "Número de Tarjeta Blindada";
+            input.placeholder = "XXXX XXXX XXXX 4242";
+            icon.innerText = "💳";
+        } else {
+            bT.className = "flex-1 py-2 text-[10px] font-black rounded-xl bg-white text-bank-800 shadow-sm";
+            bC.className = "flex-1 py-2 text-[10px] font-black rounded-xl text-slate-400";
+            lbl.innerText = "Código Folio de Transferencia";
+            input.placeholder = "TRF-NODE-001-X";
+            icon.innerText = "🏦";
+        }
+    }
+
+    function closePayModal() {
+        document.getElementById('payModal').classList.add('hidden');
+        document.getElementById('payModal').classList.remove('flex');
+    }
+
+    document.getElementById('payConfirm').onclick = async () => {
+        const detail = document.getElementById('payDetail').value.trim();
+        if(!detail) { toast('Completa datos de '+state.payMethod, false); return; }
+        try {
+            const items = state.cart.map(c => ({ product_id: c.id, quantity: 1 }));
+            await api('/api/checkout', { method: 'POST', body: { items, payment_method: state.payMethod, payment_detail: detail } });
+            toast('Transacción confirmada vía ' + state.payMethod);
+            state.cart = [];
+            renderCart();
+            closePayModal();
+            await refreshMe();
+            await loadPrivacy();
+        } catch (e) { toast(e.message, false); }
+    };
+
+    // CATÁLOGOS CON LAZY LOADING
+    async function loadCatalog(code) {
+      state.catalog = code;
+      const data = await api('/api/catalogo/' + code);
+      const grid = document.getElementById('productGrid');
+      grid.innerHTML = data.productos.map(p => `
+        <div class="group border border-slate-50 rounded-[30px] overflow-hidden bg-white hover:shadow-2xl transition-all duration-500 p-4">
+          <div class="h-40 bg-slate-100 rounded-[24px] overflow-hidden mb-4 relative">
+            <img src="${catalogImages[code]}" loading="lazy" onload="this.classList.add('loaded')" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
+            <div class="absolute top-3 left-3 bg-white/90 text-[8px] font-black px-2 py-1 rounded-lg shadow-sm">CATÉGORIE ${code}</div>
+          </div>
+          <h3 class="text-xs font-black text-slate-800 h-8 line-clamp-2 uppercase italic tracking-tighter">${p.name}</h3>
+          <div class="flex justify-between items-center mt-4">
+            <span class="text-bank-800 font-black text-lg">$${p.price}</span>
+            <button onclick="addToCart(${p.id}, '${p.name}', ${p.price})" class="bg-bank-800 text-white h-10 w-10 rounded-2xl font-black hover:bg-black shadow-lg transition-all">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addToCart(id, name, price) {
+      state.cart.push({ id, name, price });
+      renderCart();
+      toast('Item Añadido');
+    }
+
+    function renderCart() {
+      const ul = document.getElementById('cartList');
+      let total = 0;
+      ul.innerHTML = state.cart.map(c => {
+        total += c.price;
+        return `<li class="py-3 flex justify-between items-center text-[11px] font-bold"><span>${c.name}</span><b class="text-bank-800">$${c.price}</b></li>`;
+      }).join('');
+      document.getElementById('cartTotal').textContent = '$' + total.toLocaleString('es-MX', { minimumFractionDigits: 2 });
+      document.getElementById('btnOpenPay').disabled = !state.user || state.cart.length === 0;
+    }
+
+    // CHAT ASISTENTE CON "ENTER"
+    async function sendChat() {
+      const input = document.getElementById('chatInput');
+      const msg = input.value.trim();
+      if(!msg) return;
+
+      const log = document.getElementById('chatLog');
+      const typing = document.getElementById('typingIndicator');
+
+      log.innerHTML += `<div class="text-right mb-2"><span class="bg-bank-800 text-white px-4 py-2 rounded-2xl rounded-tr-none text-[11px] inline-block shadow-md max-w-[80%]">${msg}</span></div>`;
+      input.value = '';
+      typing.classList.remove('hidden');
+      log.scrollTop = log.scrollHeight;
+
+      try {
+          const r = await api('/api/asistente', { method: 'POST', body: { message: msg } });
+          typing.classList.add('hidden');
+          log.innerHTML += `
+            <div class="text-left mb-4">
+                <div class="bg-slate-50 border-l-4 border-bank-800 px-4 py-3 rounded-2xl rounded-tl-none text-[11px] shadow-sm max-w-[90%] text-slate-700 leading-relaxed">
+                    ${r.respuesta}
+                </div>
+            </div>`;
+          log.scrollTop = log.scrollHeight;
+      } catch (e) {
+          typing.classList.add('hidden');
+          toast("Error de conexión con el Asistente", false);
+      }
+    }
+
+    document.getElementById('btnChat').onclick = sendChat;
+    document.getElementById('chatInput').onkeydown = (e) => { if(e.key === 'Enter') sendChat(); };
+
+    // PROXY DE PRIVACIDAD
+    async function loadPrivacy() {
+      try {
+        const d = await api('/api/privacidad/mercados');
+        document.getElementById('privacyBox').textContent = JSON.stringify(d.tendencias, null, 2);
+      } catch (e) { document.getElementById('privacyBox').textContent = "Error de enlace"; }
+    }
+
+    // AUTH TABS
+    document.getElementById('btnTabLogin').onclick = () => {
+      document.getElementById('paneLogin').classList.remove('hidden');
+      document.getElementById('paneRegister').classList.add('hidden');
+      document.getElementById('btnTabLogin').className = "flex-1 py-3 rounded-xl text-xs font-black transition-all bg-bank-800 text-white shadow-lg";
+      document.getElementById('btnTabRegister').className = "flex-1 py-3 rounded-xl text-xs font-black text-slate-500 transition-all";
+    };
+    document.getElementById('btnTabRegister').onclick = () => {
+      document.getElementById('paneLogin').classList.add('hidden');
+      document.getElementById('paneRegister').classList.remove('hidden');
+      document.getElementById('btnTabRegister').className = "flex-1 py-3 rounded-xl text-xs font-black transition-all bg-bank-800 text-white shadow-lg";
+      document.getElementById('btnTabLogin').className = "flex-1 py-3 rounded-xl text-xs font-black text-slate-500 transition-all";
+    };
+
+    // BOTONES ACCIÓN
+    document.getElementById('btnLogin').onclick = async () => {
+      try {
+        await api('/api/auth/login', { method: 'POST', body: { email: document.getElementById('loginEmail').value, password: document.getElementById('loginPass').value } });
+        toast('Nodo de Sesión Activado');
+        location.reload();
+      } catch (e) { toast('Falla de Credenciales', false); }
+    };
+
+    document.getElementById('btnRegister').onclick = async () => {
+      try {
+        const body = {
+          nombre: document.getElementById('regNombre').value,
+          apellido: document.getElementById('regApellido').value,
+          email: document.getElementById('regEmail').value,
+          password: document.getElementById('regPass').value
+        };
+        await api('/api/auth/register', { method: 'POST', body });
+        toast('Cuenta Blindada Creada');
+        location.reload();
+      } catch (e) { toast(e.message, false); }
+    };
+
+    document.getElementById('btnLogout').onclick = async () => {
+      await api('/api/auth/logout', { method: 'POST' });
+      location.reload();
+    };
+
+    document.getElementById('btnOpenPay').onclick = () => {
+      let total = 0; state.cart.forEach(c => total += c.price);
+      document.getElementById('payModalTotal').textContent = '$' + total.toFixed(2);
+      document.getElementById('payModal').classList.remove('hidden');
+      document.getElementById('payModal').classList.add('flex');
+    };
+
+    document.getElementById('btnClearCart').onclick = () => { state.cart = []; renderCart(); };
+
+    // INIT
+    (async () => {
+      await refreshMe();
+      const { catalogos } = await api('/api/catalogos');
+      document.getElementById('catalogTabs').innerHTML = catalogos.map(c => `
+        <button onclick="loadCatalog('${c.codigo}')" class="px-4 py-2 bg-slate-100 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-bank-100 transition-all">${c.codigo} · ${c.nombre}</button>
+      `).join('');
+      await loadCatalog('A');
+      await loadPrivacy();
+    })();
+  </script>
+</body>
+</html>
